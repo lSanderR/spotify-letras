@@ -45,6 +45,10 @@ Si usas otro puerto (`node server.js 9000`), registra también ese Redirect URI.
 
 - Toca una canción para que suene; los demás resultados quedan en cola (⏭ / ⏮).
 - **Reproducir en:** elige este navegador u otro dispositivo con Spotify abierto (↻ actualiza la lista).
+- **Estilo karaoke:** la línea que se canta se pinta de dorado de izquierda a derecha, y la
+  siguiente se ve más clara para ir preparado.
+- **A− / A+** (o teclas `+/−`): tamaño de la letra, igual en el panel, la pantalla completa y la
+  ventana del proyector. Se recuerda para la próxima vez.
 - **⛶ Proyectar:** letra en pantalla completa. Teclas: `Esc` salir, `Espacio` pausa,
   `←/→` adelanta o atrasa la letra 0,5 s, `+/−` tamaño de letra, `F` pantalla completa.
 - **Ventana para proyector:** abre la letra en otra ventana. Arrástrala a la pantalla del proyector

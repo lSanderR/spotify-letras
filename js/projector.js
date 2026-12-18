@@ -8,7 +8,6 @@ view.setMessage('Esperando a la ventana principal…');
 let pos = 0;
 let at = performance.now();
 let playing = false;
-let size = 5;
 
 if (!('BroadcastChannel' in window)) {
   view.setMessage('Este navegador no permite sincronizar ventanas. Usa el botón Proyectar de la ventana principal.');
@@ -28,8 +27,7 @@ if (!('BroadcastChannel' in window)) {
       $('stageTrack').textContent = m.title || '';
       view.setMessage(m.text);
     } else if (m.type === 'style') {
-      size = m.size;
-      $('stage').style.setProperty('--stage-size', `${size}vmin`);
+      if (m.scale) document.documentElement.style.setProperty('--lyr-scale', String(m.scale));
     }
   });
   ch.postMessage({ type: 'hello' });
@@ -39,8 +37,8 @@ if (!('BroadcastChannel' in window)) {
     else if (ev.key === ' ') { ev.preventDefault(); ch.postMessage({ type: 'toggle' }); }
     else if (ev.key === 'ArrowLeft') ch.postMessage({ type: 'nudge', ms: -500 });
     else if (ev.key === 'ArrowRight') ch.postMessage({ type: 'nudge', ms: 500 });
-    else if (ev.key === '+' || ev.key === '=') ch.postMessage({ type: 'size', size: size + 0.5 });
-    else if (ev.key === '-' || ev.key === '_') ch.postMessage({ type: 'size', size: size - 0.5 });
+    else if (ev.key === '+' || ev.key === '=') ch.postMessage({ type: 'scale', delta: 0.1 });
+    else if (ev.key === '-' || ev.key === '_') ch.postMessage({ type: 'scale', delta: -0.1 });
   });
 }
 

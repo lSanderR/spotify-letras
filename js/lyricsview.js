@@ -37,7 +37,12 @@ export class LyricsView {
     if (data.lines?.length) {
       this.mode = 'synced';
       this.lines = data.lines;
-      this.els = data.lines.map((l) => el('p', 'line', l.text || '♪'));
+      this.els = data.lines.map((l) => {
+        // Inline span so the karaoke fill follows reading order across wrapped lines.
+        const p = el('p', 'line');
+        p.append(el('span', 'txt', l.text || '♪'));
+        return p;
+      });
     } else if (data.plain) {
       this.mode = 'plain';
       this.lines = [];
@@ -65,11 +70,24 @@ export class LyricsView {
         } else hi = mid - 1;
       }
       if (i !== this.active) {
-        this.els[this.active]?.classList.remove('active');
-        this.els.forEach((e, k) => e.classList.toggle('past', k < i));
+        const prev = this.els[this.active];
+        if (prev) {
+          prev.classList.remove('active');
+          prev.style.removeProperty('--p');
+        }
+        this.els.forEach((e, k) => {
+          e.classList.toggle('past', k < i);
+          e.classList.toggle('next', k === i + 1);
+        });
         this.els[i]?.classList.add('active');
         this.active = i;
         this.center(i);
+      }
+      // Karaoke: fill the current line from left to right while it's sung.
+      const cur = this.lines[i];
+      if (cur) {
+        const p = Math.min(1, Math.max(0, (posMs - cur.t) / this.lineDuration(i)));
+        this.els[i].style.setProperty('--p', `${(p * 100).toFixed(1)}%`);
       }
     } else if (this.mode === 'plain' && this.durationMs) {
       // Unsynced lyrics: scroll approximately along with the song.
@@ -77,6 +95,19 @@ export class LyricsView {
       const frac = Math.min(1, Math.max(0, posMs / this.durationMs));
       this.inner.style.transform = `translateY(${-max * frac}px)`;
     }
+  }
+
+  /**
+   * How long a line takes to be sung. LRC only says when each line starts, so use the
+   * time until the next line, but not more than a reasonable time for its length
+   * (otherwise the fill would crawl through instrumental breaks).
+   */
+  lineDuration(i) {
+    const cur = this.lines[i];
+    const next = this.lines[i + 1];
+    const gap = next ? next.t - cur.t : 4000;
+    const byLength = 900 + (cur.text || '').length * 110;
+    return Math.max(300, Math.min(gap, byLength));
   }
 
   center(i) {

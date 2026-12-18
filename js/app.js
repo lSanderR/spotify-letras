@@ -25,7 +25,7 @@ const S = {
   sdkActive: false,
   targetDevice: '', // '' = this browser (if available) or the active device
   syncOffset: 0,
-  stageSize: Number(localStorage.getItem('sl.stageSize')) || 5,
+  lyrScale: Number(localStorage.getItem('sl.lyrScale')) || 1,
   results: [],
   query: '',
   searchOffset: 0,
@@ -578,20 +578,25 @@ channel?.addEventListener('message', (ev) => {
   const m = ev.data;
   if (m?.type === 'hello') {
     if (S.lyricsMsg) channel.postMessage(S.lyricsMsg);
-    channel.postMessage({ type: 'style', size: S.stageSize });
+    channel.postMessage({ type: 'style', scale: S.lyrScale });
   } else if (m?.type === 'toggle') togglePlay();
   else if (m?.type === 'nudge') nudge(m.ms);
-  else if (m?.type === 'size') setStageSize(m.size);
+  else if (m?.type === 'scale') setLyrScale(S.lyrScale + m.delta);
 });
 
 // ---------- projection stage ----------
-function setStageSize(size) {
-  S.stageSize = Math.min(12, Math.max(2, size));
-  localStorage.setItem('sl.stageSize', String(S.stageSize));
-  $('stage').style.setProperty('--stage-size', `${S.stageSize}vmin`);
-  channel?.postMessage({ type: 'style', size: S.stageSize });
+// One size setting for the lyrics everywhere (panel, full screen and projector window).
+function setLyrScale(scale) {
+  S.lyrScale = Math.round(Math.min(2, Math.max(0.6, scale)) * 10) / 10;
+  localStorage.setItem('sl.lyrScale', String(S.lyrScale));
+  document.documentElement.style.setProperty('--lyr-scale', String(S.lyrScale));
+  channel?.postMessage({ type: 'style', scale: S.lyrScale });
+  lyricsView.relayout();
+  stageView.relayout();
 }
-setStageSize(S.stageSize);
+setLyrScale(S.lyrScale);
+$('sizeMinus').addEventListener('click', () => setLyrScale(S.lyrScale - 0.1));
+$('sizePlus').addEventListener('click', () => setLyrScale(S.lyrScale + 0.1));
 
 async function openStage() {
   $('stage').hidden = false;
@@ -628,8 +633,8 @@ document.addEventListener('keydown', (ev) => {
     togglePlay();
   } else if (onStage && ev.key === 'ArrowLeft') nudge(-500);
   else if (onStage && ev.key === 'ArrowRight') nudge(500);
-  else if (onStage && (ev.key === '+' || ev.key === '=')) setStageSize(S.stageSize + 0.5);
-  else if (onStage && (ev.key === '-' || ev.key === '_')) setStageSize(S.stageSize - 0.5);
+  else if (ev.key === '+' || ev.key === '=') setLyrScale(S.lyrScale + 0.1);
+  else if (ev.key === '-' || ev.key === '_') setLyrScale(S.lyrScale - 0.1);
 });
 
 // ---------- animation loop ----------

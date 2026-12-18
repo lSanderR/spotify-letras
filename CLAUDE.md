@@ -34,7 +34,7 @@ server.js          Servidor estático Node (sin dependencias). Sirve index.html 
                    Solo escucha en 127.0.0.1. Bloquea path traversal y no sirve server.js.
 index.html         Pantalla de login, buscador, panel de letra, barra de reproducción y "stage".
 projector.html     Ventana aparte para proyector: solo la letra, sincronizada por BroadcastChannel.
-css/style.css      Estilos (tema oscuro). El stage usa --stage-size (vmin) para el tamaño de letra.
+css/style.css      Estilos (tema oscuro). Tamaño de letra = base × --lyr-scale; colores karaoke en --sung/--unsung.
 js/auth.js         OAuth Authorization Code + PKCE: login, callback, guardado y refresh de tokens.
 js/api.js          Cliente de la Web API: token, errores legibles, 401→refresh, 429, cuota.
 js/lyrics.js       Busca letras en LRCLIB y parsea formato LRC.
@@ -96,14 +96,22 @@ js/projector.js    Lógica de projector.html.
   estimada (`pos + tiempo desde la última actualización + ajuste de sincronía`), busca la línea
   actual con búsqueda binaria y la centra con `transform`. Letras sin tiempos: desplazamiento
   proporcional a la duración.
+- **Karaoke:** la línea activa se rellena de dorado de izquierda a derecha. LRC solo trae el
+  inicio de cada línea, así que `lineDuration()` estima cuánto dura: el tiempo hasta la línea
+  siguiente, con tope de `900 ms + 110 ms × caracteres` para que el relleno no se arrastre en los
+  instrumentales. El progreso va en la variable CSS `--p` del `<p class="line">` y el gradiente se
+  aplica al `<span class="txt">` interno (inline, para que en líneas partidas siga el orden de lectura).
+  La línea siguiente lleva la clase `next` (más clara).
+- **Tamaño:** una sola escala `--lyr-scale` (0,6–2,0; botones A−/A+ o teclas +/−) en
+  `<html>`, guardada en `localStorage` (`sl.lyrScale`) y enviada al proyector.
 - Botones −/+ (o ←/→ en el stage) ajustan la sincronía de a 0,5 s; se reinicia en cada canción.
 
 ### 6. Proyección
 - **Proyectar (⛶ o tecla F):** muestra `#stage` dentro de la misma página y pide pantalla completa.
 - **Ventana para proyector:** abre `projector.html`. La página principal emite por
   `BroadcastChannel('spotify-letras')`: `lyrics`/`message` al cambiar de canción, `tick`
-  (posición) cada 250 ms y `style` (tamaño). El proyector responde `hello`, `toggle`,
-  `nudge` y `size` para controlar desde sus teclas.
+  (posición) cada 250 ms y `style` (`scale`). El proyector responde `hello`, `toggle`,
+  `nudge` y `scale` (`delta`) para controlar desde sus teclas.
 
 ## Reglas que este proyecto debe respetar
 
